@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Bennett Attendance Marker</title>
+    <script src="https://unpkg.com/html5-qrcode"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link
+      href="https://cdn.jsdelivr.net/npm/daisyui@3.1.0/dist/full.css"
+      rel="stylesheet"
+      type="text/css"
+    />
+    <style>
+      /* Remove any borders/outlines inside the live camera feed */
+      #reader, #reader * { outline: 0 !important; }
+      #reader video { border: none !important; }
+      #reader .qr-shaded-region { display: none !important; }
+      #reader__scan_region video { border: none !important; }
+    </style>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700&family=Poppins:wght@600;700&display=swap" rel="stylesheet">
+    <script>
+      tailwind.config = {
+        theme: {
+          extend: {
+            fontFamily: {
+              sans: ["Nunito", "Inter", "sans-serif"],
+              display: ["Poppins", "Nunito", "Inter", "sans-serif"],
+            },
+          },
+        },
+        daisyui: {
+          themes: ["light", "dark"],
+          darkTheme: "dark",
+          base: true,
+          styled: true,
+        },
+      };
+    </script>
+  </head>
+  <body class="min-h-screen transition-all duration-300 bg-gradient-to-br from-teal-950 via-slate-950 to-teal-900 text-white font-sans">
+    <div class="min-h-screen">
+      <div class="w-full border-b border-gray-800/70 bg-black/40 backdrop-blur">
+        <div class="max-w-6xl mx-auto px-4 py-4 flex items-center justify-between">
+          <div class="flex items-center gap-3">
+            <div class="h-9 w-9 rounded-lg bg-teal-600/20 flex items-center justify-center text-teal-400 font-black">BM</div>
+            <div>
+              <p class="text-lg font-semibold tracking-wide font-display">Bennett Attendance Marker</p>
+              <p class="text-xs text-gray-400 -mt-1">Scan via camera or upload an image</p>
+            </div>
+          </div>
+          <div class="hidden sm:flex items-center gap-3">
+            <span class="text-xs text-gray-500">Theme</span>
+            <div class="h-6 w-10 rounded-full bg-gray-800/80"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="max-w-6xl mx-auto px-4 py-8">
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          <div class="lg:col-span-1 space-y-6">
+            <div class="bg-gray-900/70 border border-gray-800 rounded-xl overflow-hidden">
+              <div class="flex">
+                <button id="camera-tab" class="flex-1 py-3 text-center bg-gray-800 text-white hover:bg-gray-700 transition-colors">Camera</button>
+                <button id="upload-tab" class="flex-1 py-3 text-center bg-black text-gray-400 hover:bg-gray-800 transition-colors">Upload Image</button>
+              </div>
+            </div>
+
+            <div class="bg-gray-900/70 border border-gray-800 rounded-xl p-5">
+              <p class="text-sm text-gray-400 mb-3">Zoom</p>
+              <input id="zoomSlider" type="range" class="range range-primary hidden" min="1" max="5" step="0.1" value="2" />
+              <div class="text-xs text-gray-500 mt-2">Move the slider while scanning to adjust zoom.</div>
+            </div>
+          </div>
+
+          <div class="lg:col-span-2 space-y-6">
+            <div id="camera-section" class="bg-gray-900/70 rounded-xl p-5">
+              <div id="reader" class="rounded-xl bg-black/70 h-72 flex items-center justify-center text-center text-gray-400">
+                <p>Camera preview will appear here</p>
+              </div>
+
+              <div class="grid grid-cols-2 gap-4 mt-5">
+                <button id="startButton" class="bg-gradient-to-r from-teal-600 to-emerald-600 hover:from-teal-500 hover:to-emerald-500 text-white py-3 rounded-full font-semibold border border-teal-500/40 shadow-lg shadow-teal-900/30 transition-colors">Start Scanning</button>
+                <button id="stopButton" class="bg-gray-800 hover:bg-gray-700 text-white py-3 rounded-full font-semibold border border-gray-700 hidden transition-colors">Stop Scanning</button>
+              </div>
+            </div>
+
+            <div id="upload-section" class="hidden bg-gray-900/70 border border-gray-800 rounded-xl p-5">
+              <div class="flex flex-col items-center justify-center h-72 bg-black/60 rounded-lg border-2 border-dashed border-gray-700 text-white">
+                <div class="text-center p-4">
+                  <svg class="mx-auto h-10 w-10 text-gray-500" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>
+                  <p class="mt-2 text-gray-400">Drag & drop or click to select a QR image</p>
+                  <div class="mt-4">
+                    <input id="file-upload" name="file-upload" type="file" accept="image/*" class="hidden" />
+                    <label for="file-upload" class="bg-gray-800 text-white px-6 py-2 rounded-lg cursor-pointer hover:bg-gray-700 transition-colors font-medium border border-gray-700">Select Image</label>
+                  </div>
+                </div>
+              </div>
+              <div id="preview-container" class="mt-6 text-center">
+                <p class="text-sm mb-2 text-gray-400">Preview</p>
+                <div class="bg-gray-900 p-2 inline-block rounded border border-gray-800">
+                  <img id="image-preview" class="mx-auto max-h-44 object-contain" />
+                </div>
+              </div>
+              <div class="mt-6">
+                <button id="processImageButton" class="w-full bg-gradient-to-r from-teal-600 to-emerald-600 hover:from-teal-500 hover:to-emerald-500 text-white py-3 rounded-full font-semibold border border-teal-500/40 shadow-lg shadow-teal-900/30 transition-colors" disabled>Process QR Code</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div id="result" class="mt-8 bg-gray-900/70 rounded-xl shadow-md p-6 border border-gray-800">
+          <p class="text-gray-400">Scan results will appear here...</p>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      let html5QrCode;
+      const startButton = document.getElementById("startButton");
+      const stopButton = document.getElementById("stopButton");
+      const zoomSlider = document.getElementById("zoomSlider");
+      const resultDiv = document.getElementById("result");
+      const fileUpload = document.getElementById("file-upload");
+      const imagePreview = document.getElementById("image-preview");
+      const previewContainer = document.getElementById("preview-container");
+      const processImageButton = document.getElementById("processImageButton");
+      const cameraTab = document.getElementById("camera-tab");
+      const uploadTab = document.getElementById("upload-tab");
+      const cameraSection = document.getElementById("camera-section");
+      const uploadSection = document.getElementById("upload-section");
+
+      let videoTrack;
+      let currentZoom = 4; // Default zoom
+      const zoomStep = 0.2;
+      let maxZoom = 7; // Default max zoom, can be updated dynamically
+
+      // Tab switching logic
+      cameraTab.addEventListener("click", () => {
+        cameraTab.classList.add("bg-blue-600", "text-white");
+        uploadTab.classList.remove("bg-blue-600", "text-white");
+        cameraSection.classList.remove("hidden");
+        uploadSection.classList.add("hidden");
+      });
+
+      uploadTab.addEventListener("click", () => {
+        uploadTab.classList.add("bg-blue-600", "text-white");
+        cameraTab.classList.remove("bg-blue-600", "text-white");
+        uploadSection.classList.remove("hidden");
+        cameraSection.classList.add("hidden");
+        if (html5QrCode && html5QrCode.isScanning) {
+          html5QrCode.stop();
+          startButton.style.display = "block";
+          stopButton.style.display = "none";
+          zoomSlider.style.display = "none";
+        }
+      });
+
+      // Camera scanning logic
+      startButton.addEventListener("click", async () => {
+        html5QrCode = new Html5Qrcode("reader");
+        const config = { fps: 10, qrbox: { width: 250, height: 250 } };
+
+        try {
+          const cameras = await Html5Qrcode.getCameras();
+          if (!cameras || cameras.length === 0) {
+            resultDiv.innerHTML = `No camera found. If on mobile or a hosted site, use HTTPS and allow camera permissions.`;
+            return;
+          }
+
+          // Prefer back/rear camera if available
+          const preferred = cameras.find(c => /back|rear|environment/i.test(c.label)) || cameras[0];
+          const cameraId = preferred.id;
+
+          try {
+            await html5QrCode.start(
+              cameraId,
+              config,
+              qrCodeSuccessCallback
+            );
+          } catch (primaryErr) {
+            // Fallback: try user-facing
+            try {
+              await html5QrCode.start(
+                { facingMode: "user" },
+                config,
+                qrCodeSuccessCallback
+              );
+            } catch (fallbackErr) {
+              throw primaryErr;
+            }
+          }
+
+          // Prepare zoom using the selected device
+          try {
+            const videoStream = await navigator.mediaDevices.getUserMedia({
+              video: { deviceId: { exact: cameraId } }
+            });
+            videoTrack = videoStream.getVideoTracks()[0];
+            const capabilities = videoTrack.getCapabilities ? videoTrack.getCapabilities() : {};
+            if (capabilities.zoom) {
+              maxZoom = capabilities.zoom.max;
+              currentZoom = Math.min(2, maxZoom);
+              if (videoTrack.applyConstraints) {
+                videoTrack.applyConstraints({ advanced: [{ zoom: currentZoom }] });
+              }
+              zoomSlider.max = maxZoom;
+              zoomSlider.value = currentZoom;
+            }
+          } catch (_) { /* zoom not supported or blocked */ }
+
+          startButton.style.display = "none";
+          stopButton.style.display = "block";
+          zoomSlider.style.display = "block";
+        } catch (err) {
+          const hint = ` Ensure camera permissions are granted and the site is served over HTTPS on mobile/browsers that require it.`;
+          resultDiv.innerHTML = `Error starting scanner: ${err?.name || ''} ${err?.message || err}${hint}`;
+        }
+      });
+
+      stopButton.addEventListener("click", async () => {
+        try {
+          if (html5QrCode && html5QrCode.stop) {
+            await html5QrCode.stop();
+          }
+          if (videoTrack && videoTrack.stop) {
+            videoTrack.stop();
+          }
+          startButton.style.display = "block";
+          stopButton.style.display = "none";
+          zoomSlider.style.display = "none";
+        } catch (err) {
+          resultDiv.innerHTML = `Error stopping scanner: ${err}`;
+        }
+      });
+
+      zoomSlider.addEventListener("input", () => {
+        if (videoTrack) {
+          currentZoom = parseFloat(zoomSlider.value);
+          videoTrack.applyConstraints({ advanced: [{ zoom: currentZoom }] });
+        }
+      });
+
+      const qrCodeSuccessCallback = (decodedText, decodedResult) => {
+        if (html5QrCode && html5QrCode.isScanning) {
+          html5QrCode.stop();
+        }
+        startButton.style.display = "block";
+        stopButton.style.display = "none";
+        zoomSlider.style.display = "none";
+        markAttendance(decodedText);
+      };
+
+      // Initialize preview container
+      previewContainer.style.display = "none";
+      
+      // File upload handling
+      fileUpload.addEventListener("change", function(e) {
+        const file = e.target.files[0];
+        if (file) {
+          const reader = new FileReader();
+          reader.onload = function(e) {
+            imagePreview.src = e.target.result;
+            previewContainer.style.display = "block";
+            processImageButton.disabled = false;
+          };
+          reader.readAsDataURL(file);
+        }
+      });
+
+      // Drag and drop functionality
+      const dropArea = uploadSection.querySelector('.flex');
+      
+      ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
+        dropArea.addEventListener(eventName, preventDefaults, false);
+      });
+      
+      function preventDefaults(e) {
+        e.preventDefault();
+        e.stopPropagation();
+      }
+      
+      ['dragenter', 'dragover'].forEach(eventName => {
+        dropArea.addEventListener(eventName, highlight, false);
+      });
+      
+      ['dragleave', 'drop'].forEach(eventName => {
+        dropArea.addEventListener(eventName, unhighlight, false);
+      });
+      
+      function highlight() {
+        dropArea.classList.add('border-blue-500');
+      }
+      
+      function unhighlight() {
+        dropArea.classList.remove('border-blue-500');
+      }
+      
+      dropArea.addEventListener('drop', handleDrop, false);
+      
+      function handleDrop(e) {
+        const dt = e.dataTransfer;
+        const file = dt.files[0];
+        
+        if (file && file.type.startsWith('image/')) {
+          fileUpload.files = dt.files;
+          const reader = new FileReader();
+          reader.onload = function(e) {
+            imagePreview.src = e.target.result;
+            previewContainer.style.display = "block";
+            processImageButton.disabled = false;
+          };
+          reader.readAsDataURL(file);
+        }
+      }
+      // Process uploaded image
+      processImageButton.addEventListener("click", function() {
+        if (fileUpload.files.length === 0) return;
+        
+        const file = fileUpload.files[0];
+        const imageUrl = URL.createObjectURL(file);
+        
+        // Initialize QR code scanner if not already initialized
+        if (!html5QrCode) {
+          html5QrCode = new Html5Qrcode("reader");
+        }
+        
+        resultDiv.innerHTML = '<p class="text-center">Processing image...</p>';
+        
+        html5QrCode.scanFile(file, true)
+          .then(decodedText => {
+            markAttendance(decodedText);
+          })
+          .catch(error => {
+            resultDiv.innerHTML = `<p class="text-error">Error scanning QR code: ${error || 'No valid QR code found in image'}</p>`;
+          });
+      });
+
+      async function markAttendance(qrCode) {
+        try {
+          const safeText = String(qrCode || '').trim();
+          if (!safeText) {
+            resultDiv.innerHTML = '<p class="text-error">No QR content detected.</p>';
+            return;
+          }
+
+          resultDiv.innerHTML = '<p class="text-center">Processing...</p>';
+
+          const response = await fetch('/mark_attendance', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({ qr_code: safeText })
+          });
+
+          if (!response.ok) {
+            const errText = await response.text().catch(() => '');
+            throw new Error(errText || `HTTP ${response.status}`);
+          }
+
+          resultDiv.innerHTML = '';
+
+          if (!response.body || !response.body.getReader) {
+            const fullText = await response.text();
+            fullText.split('\n').forEach((line) => {
+              const trimmed = (line || '').trim();
+              if (!trimmed) return;
+              const parts = trimmed.split(':');
+              const name = parts[0] || 'SYSTEM';
+              const status = parts.slice(1).join(':') || '';
+              const statusClass = status.includes('ATTENDANCE SUCCESS') ? 'text-success' : 'text-error';
+              resultDiv.innerHTML += `<p class="break-words"><span class="font-semibold">${name}:</span> <span class="${statusClass}">${status}</span></p>`;
+            });
+            return;
+          }
+
+          const reader = response.body.getReader();
+          const decoder = new TextDecoder();
+
+          while (true) {
+            const { done, value } = await reader.read();
+            if (done) break;
+            const decodedChunk = decoder.decode(value);
+            const lines = decodedChunk.split('\n');
+            lines.forEach((line) => {
+              const trimmed = (line || '').trim();
+              if (!trimmed) return;
+              const parts = trimmed.split(':');
+              const name = parts[0] || 'SYSTEM';
+              const status = parts.slice(1).join(':') || '';
+              const statusClass = status.includes('ATTENDANCE SUCCESS') ? 'text-success' : 'text-error';
+              resultDiv.innerHTML += `<p class="break-words"><span class="font-semibold">${name}:</span> <span class="${statusClass}">${status}</span></p>`;
+            });
+          }
+        } catch (error) {
+          resultDiv.innerHTML = `<p class=\"text-error\">Error: ${error.message}</p>`;
+        }
+      }
+    </script>
+  </body>
+</html>
